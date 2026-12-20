@@ -1270,6 +1270,14 @@ sub attr {
     $attrs->{$tag};
 }
 
+# Escape a parameter value for use inside a quoted-string, so that a value
+# like a filename can't end its own quoted string and add parameters.
+sub _quote_param {
+    my ($value) = @_;
+    $value =~ s/(["\\])/\\$1/g;
+    return $value;
+}
+
 sub _safe_attr {
     my ( $self, $attr ) = @_;
     return defined $self->{Attrs}{$attr} ? $self->{Attrs}{$attr} : '';
@@ -1385,13 +1393,13 @@ sub fields {
         if (my $subs = $sub_attrs->{$tag}) {
             $value .= '; ' .
               join('; ', map {
-                  /\*$/ ? qq[$_=$subs->{$_}] : qq[$_="$subs->{$_}"]
+                  /\*$/ ? qq[$_=$subs->{$_}] : qq[$_="] . _quote_param($subs->{$_}) . '"'
               } sort keys %$subs);
         }
 
         # handle stripping \r\n now since we're not doing it in attr()
         # anymore
-        $value =~ tr/\r\n//;
+        $value =~ tr/\r\n//d;
 
         ### Add to running fields;
         push @fields, [ $tag, $value ];
