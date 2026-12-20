@@ -501,7 +501,7 @@ BEGIN {
     my $SEP       = "(?:^\\s*|\\s*,\\s*)"; ### before elems in a list
 
     sub my_extract_full_addrs {
-        my $str = shift;
+        my ( $str, $only_addr ) = @_;
         return unless $str;
         my @addrs;
         $str =~ s/\s/ /g; ### collapse whitespace
@@ -510,7 +510,7 @@ BEGIN {
         while ( $str !~ m{\G\s*\Z}gco ) {
             ### print STDERR "TACKLING: ".substr($str, pos($str))."\n";
             if ( $str =~ m{\G$SEP($PHRASE)\s*<\s*($ADDR)\s*>}gco ) {
-                push @addrs, "$1 <$2>";
+                push @addrs, $only_addr ? $2 : "$1 <$2>";
             } elsif ( $str =~ m{\G$SEP($ADDR)}gco or $str =~ m{\G$SEP($ATOM)}gco ) {
                 push @addrs, $1;
             } else {
@@ -522,7 +522,7 @@ BEGIN {
     }
 
     sub my_extract_only_addrs {
-        my @ret = map { /<([^>]+)>/ ? $1 : $_ } my_extract_full_addrs(@_);
+        my @ret = my_extract_full_addrs( $_[0], 1 );
         return wantarray ? @ret : $ret[0];
     }
 }
