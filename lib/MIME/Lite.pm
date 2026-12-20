@@ -1990,8 +1990,9 @@ sub suggest_encoding {
     my ( $self, $ctype ) = @_;
     $ctype = lc($ctype);
 
-    ### Consult MIME::Types, maybe:
-    if ($HaveMimeTypes) {
+    ### Consult MIME::Types, maybe.  Only do so for type/subtype values,
+    ### because by_mediatype compiles anything without a "/" into a regex.
+    if ( $HaveMimeTypes and index( $ctype, '/' ) >= 0 ) {
 
         ### Mappings contain [suffix,mimetype,encoding]
         my @mappings = MIME::Types::by_mediatype($ctype);
