@@ -343,6 +343,7 @@ and trusting these other packages to do the right thing.
 =cut
 
 use Carp ();
+use Crypt::SysRandom ();
 use FileHandle;
 
 # GLOBALS, EXTERNAL/CONFIGURATION...
@@ -365,7 +366,7 @@ our $PARANOID = 0;
 ### Don't warn me about dangerous activities:
 our $QUIET = undef;
 
-### Unsupported (for tester use): don't qualify boundary with time/pid:
+### Unsupported (for tester use): use a counter, not random bytes, as boundary:
 our $VANILLA = 0;
 
 our $DEBUG = 0;
@@ -464,7 +465,11 @@ sub fold {
 # The unsupported $VANILLA is for test purposes only.
 
 sub gen_boundary {
-    return ( "_----------=_" . ( $VANILLA ? '' : int(time) . $$ ) . $BCount++ );
+    return "_----------=_" . $BCount++ if $VANILLA;
+
+    # The boundary must not be guessable: text in a part that contains it
+    # would end the part and could add parts of its own.
+    return "_----------=_" . unpack( "H*", Crypt::SysRandom::random_bytes(16) );
 }
 
 #------------------------------
