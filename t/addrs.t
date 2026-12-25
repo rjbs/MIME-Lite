@@ -64,7 +64,19 @@ my @pairs = (
 
     ['"<x@example.net>" <"a>b"@myhost.com>',
     1,
-    '<"a>b"@myhost.com>']
+    '<"a>b"@myhost.com>'],
+
+    ['Joe Bloggs <joe@example.com>',
+    1,
+    '<joe@example.com>'],
+
+    ['Joe Q. Public <jqp@example.com>, "Me" <me@myhost.com>',
+    2,
+    '<jqp@example.com> <me@myhost.com>'],
+
+    ['"Joe" Bloggs <joe@example.com>, mylogin',
+    2,
+    '<joe@example.com> <mylogin>']
 );
 
 # Setting PARANOID here is too late to stop MIME::Lite from using Mail::Address
@@ -81,7 +93,8 @@ for my $extractor (@extractors) {
 
   foreach my $pair (@pairs) {
     my ($to, $count, $result) = @$pair;
-    my @addrs = $code->($to);
+    my @addrs = eval { $code->($to) };
+    diag "$name died: $@" if $@;
 
     is(@addrs, $count, "$name: as many addrs as expected from <$to>");
 

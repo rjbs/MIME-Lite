@@ -497,7 +497,9 @@ BEGIN {
     my $DOMAIN    = '(?:' . $ATOM . '(?:' . '\\.' . $ATOM . ')*' . ')';
     my $LOCALPART = '(?:' . $WORD . '(?:' . '\\.' . $WORD . ')*' . ')';
     my $ADDR      = '(?:' . $LOCALPART . '@' . $DOMAIN . ')';
-    my $PHRASE    = '(?:' . $WORD . ')+';
+    # RFC 5322 allows whitespace between the words of a phrase, and its obsolete
+    # syntax allows a bare "." among them, as in "Joe Q. Public".
+    my $PHRASE    = '(?:' . $WORD . '(?:\\s*(?:' . $WORD . '|\\.))*)';
     my $SEP       = "(?:^\\s*|\\s*,\\s*)"; ### before elems in a list
 
     sub my_extract_full_addrs {
