@@ -1,6 +1,8 @@
 Revision history for {{$dist->name}}
 
 {{$NEXT}}
+
+3.039     2026-12-25 10:54:16-05:00 America/New_York
         - SECURITY: these issues were reported by the CPAN Security Group
         - CVE-2026-118507: delete CR and LF from MIME attribute values like
           Filename and Type, which allowed header injection, and escape quotes
