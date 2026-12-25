@@ -343,6 +343,7 @@ and trusting these other packages to do the right thing.
 =cut
 
 use Carp ();
+use Crypt::SysRandom ();
 use FileHandle;
 
 # GLOBALS, EXTERNAL/CONFIGURATION...
@@ -365,7 +366,7 @@ our $PARANOID = 0;
 ### Don't warn me about dangerous activities:
 our $QUIET = undef;
 
-### Unsupported (for tester use): don't qualify boundary with time/pid:
+### Unsupported (for tester use): use a counter, not random bytes, as boundary:
 our $VANILLA = 0;
 
 our $DEBUG = 0;
@@ -464,7 +465,11 @@ sub fold {
 # The unsupported $VANILLA is for test purposes only.
 
 sub gen_boundary {
-    return ( "_----------=_" . ( $VANILLA ? '' : int(time) . $$ ) . $BCount++ );
+    return "_----------=_" . $BCount++ if $VANILLA;
+
+    # The boundary must not be guessable: text in a part that contains it
+    # would end the part and could add parts of its own.
+    return "_----------=_" . unpack( "H*", Crypt::SysRandom::random_bytes(16) );
 }
 
 #------------------------------
@@ -492,11 +497,13 @@ BEGIN {
     my $DOMAIN    = '(?:' . $ATOM . '(?:' . '\\.' . $ATOM . ')*' . ')';
     my $LOCALPART = '(?:' . $WORD . '(?:' . '\\.' . $WORD . ')*' . ')';
     my $ADDR      = '(?:' . $LOCALPART . '@' . $DOMAIN . ')';
-    my $PHRASE    = '(?:' . $WORD . ')+';
+    # RFC 5322 allows whitespace between the words of a phrase, and its obsolete
+    # syntax allows a bare "." among them, as in "Joe Q. Public".
+    my $PHRASE    = '(?:' . $WORD . '(?:\\s*(?:' . $WORD . '|\\.))*)';
     my $SEP       = "(?:^\\s*|\\s*,\\s*)"; ### before elems in a list
 
     sub my_extract_full_addrs {
-        my $str = shift;
+        my ( $str, $only_addr ) = @_;
         return unless $str;
         my @addrs;
         $str =~ s/\s/ /g; ### collapse whitespace
@@ -505,7 +512,7 @@ BEGIN {
         while ( $str !~ m{\G\s*\Z}gco ) {
             ### print STDERR "TACKLING: ".substr($str, pos($str))."\n";
             if ( $str =~ m{\G$SEP($PHRASE)\s*<\s*($ADDR)\s*>}gco ) {
-                push @addrs, "$1 <$2>";
+                push @addrs, $only_addr ? $2 : "$1 <$2>";
             } elsif ( $str =~ m{\G$SEP($ADDR)}gco or $str =~ m{\G$SEP($ATOM)}gco ) {
                 push @addrs, $1;
             } else {
@@ -517,7 +524,7 @@ BEGIN {
     }
 
     sub my_extract_only_addrs {
-        my @ret = map { /<([^>]+)>/ ? $1 : $_ } my_extract_full_addrs(@_);
+        my @ret = my_extract_full_addrs( $_[0], 1 );
         return wantarray ? @ret : $ret[0];
     }
 }
@@ -1270,6 +1277,14 @@ sub attr {
     $attrs->{$tag};
 }
 
+# Escape a parameter value for use inside a quoted-string, so that a value
+# like a filename can't end its own quoted string and add parameters.
+sub _quote_param {
+    my ($value) = @_;
+    $value =~ s/(["\\])/\\$1/g;
+    return $value;
+}
+
 sub _safe_attr {
     my ( $self, $attr ) = @_;
     return defined $self->{Attrs}{$attr} ? $self->{Attrs}{$attr} : '';
@@ -1385,13 +1400,13 @@ sub fields {
         if (my $subs = $sub_attrs->{$tag}) {
             $value .= '; ' .
               join('; ', map {
-                  /\*$/ ? qq[$_=$subs->{$_}] : qq[$_="$subs->{$_}"]
+                  /\*$/ ? qq[$_=$subs->{$_}] : qq[$_="] . _quote_param($subs->{$_}) . '"'
               } sort keys %$subs);
         }
 
         # handle stripping \r\n now since we're not doing it in attr()
         # anymore
-        $value =~ tr/\r\n//;
+        $value =~ tr/\r\n//d;
 
         ### Add to running fields;
         push @fields, [ $tag, $value ];
@@ -1977,8 +1992,9 @@ sub suggest_encoding {
     my ( $self, $ctype ) = @_;
     $ctype = lc($ctype);
 
-    ### Consult MIME::Types, maybe:
-    if ($HaveMimeTypes) {
+    ### Consult MIME::Types, maybe.  Only do so for type/subtype values,
+    ### because by_mediatype compiles anything without a "/" into a regex.
+    if ( $HaveMimeTypes and index( $ctype, '/' ) >= 0 ) {
 
         ### Mappings contain [suffix,mimetype,encoding]
         my @mappings = MIME::Types::by_mediatype($ctype);
