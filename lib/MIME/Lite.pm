@@ -492,7 +492,7 @@ sub is_mime_field {
 # Unless paranoid, we try to load the real code before supplying our own.
 BEGIN {
     my $ATOM      = '[^ \000-\037()<>@,;:\134"\056\133\135]+';
-    my $QSTR      = '".*?"';
+    my $QSTR      = '"(?:[^"\\\\]|\\\\.)*"';
     my $WORD      = '(?:' . $QSTR . '|' . $ATOM . ')';
     my $DOMAIN    = '(?:' . $ATOM . '(?:' . '\\.' . $ATOM . ')*' . ')';
     my $LOCALPART = '(?:' . $WORD . '(?:' . '\\.' . $WORD . ')*' . ')';
