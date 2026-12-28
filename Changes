@@ -1,6 +1,8 @@
 Revision history for {{$dist->name}}
 
 {{$NEXT}}
+
+3.040     2026-12-27 20:29:16-05:00 America/New_York
         - when Mail::Address is not used, a quoted display name may contain
           an escaped quote; before, it ended the quoted string there, so an
           address in the display name could still be used as a recipient,
