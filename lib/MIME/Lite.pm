@@ -333,9 +333,15 @@ Default is B<true>.
 =item $MIME::Lite::PARANOID
 
 If true, we won't attempt to use MIME::Base64, MIME::QuotedPrint,
-or MIME::Types, even if they're available.
+MIME::Types, or Mail::Address, even if they're available.
 Default is B<false>.  Please consider keeping it false,
 and trusting these other packages to do the right thing.
+
+These modules are loaded, or not, when MIME::Lite is loaded, so this must be
+set before then, in a C<BEGIN> block:
+
+    BEGIN { $MIME::Lite::PARANOID = 1 }
+    use MIME::Lite;
 
 
 =back
@@ -360,8 +366,10 @@ our $AUTO_ENCODE = 1;
 ### Check paths right before printing:
 our $AUTO_VERIFY = 1;
 
-### Set this true if you don't want to use MIME::Base64/QuotedPrint/Types:
-our $PARANOID = 0;
+### Set this true if you don't want to use MIME::Base64/QuotedPrint/Types or
+### Mail::Address.  The optional modules are loaded, or not, as this file is,
+### so a caller can only set this before loading MIME::Lite, in a BEGIN block.
+our $PARANOID //= 0;
 
 ### Don't warn me about dangerous activities:
 our $QUIET = undef;
