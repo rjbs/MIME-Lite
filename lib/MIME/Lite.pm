@@ -507,7 +507,14 @@ BEGIN {
     my $ADDR      = '(?:' . $LOCALPART . '@' . $DOMAIN . ')';
     # RFC 5322 allows whitespace between the words of a phrase, and its obsolete
     # syntax allows a bare "." among them, as in "Joe Q. Public".
-    my $PHRASE    = '(?:' . $WORD . '(?:\\s*(?:' . $WORD . '|\\.))*)';
+    # 2026-12-31 Joy Ziteng https://github.com/rjbs/MIME-Lite
+    # GH#23: the inner group is atomic. Without it, a long word followed by an
+    # invalid "<...>" made the engine retry the separator at every position
+    # inside the word, which is quadratic — the same shape as the quoted-string
+    # problem the previous fix removed, but for an atom rather than a quoted
+    # string. An atomic group cannot give back what it has matched, so the
+    # separators inside a phrase are committed to, and the word is scanned once.
+    my $PHRASE    = '(?:' . $WORD . '(?>(?:\\s*(?:' . $WORD . '|\\.)))*)';
     my $SEP       = "(?:^\\s*|\\s*,\\s*)"; ### before elems in a list
 
     sub my_extract_full_addrs {

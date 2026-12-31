@@ -1,6 +1,8 @@
 Revision history for {{$dist->name}}
 
 {{$NEXT}}
+        - one long word before an invalid &lt;...&gt; no longer makes the
+          built-in address parser take quadratic time (GH#23)
 
 3.040     2026-12-27 20:29:16-05:00 America/New_York
         - when Mail::Address is not used, a quoted display name may contain
